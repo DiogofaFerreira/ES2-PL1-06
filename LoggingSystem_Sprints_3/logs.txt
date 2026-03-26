@@ -1,0 +1,6 @@
+[INFO] [2026-03-25T19:28:57.006695400] Sistema iniciado — destino: ficheiro
+[INFO] [2026-03-26T14:26:44.665754300] Sistema iniciado — destino: ficheiro
+[INFO] [2026-03-26T21:52:59.855742400] Sistema iniciado — destino: ficheiro
+[WARNING] [2026-03-26T21:52:59.879092300] Aviso importante — destino: ficheiro
+[INFO] [2026-03-26T21:52:59.882090900] Utilizador autenticado
+[ERROR] [2026-03-26T21:52:59.882090900] Timeout na base de dados

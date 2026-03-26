@@ -1,0 +1,4 @@
+[INFO] [2026-03-25T19:28:57.180458300] Utilizador autenticado
+[ERROR] [2026-03-25T19:28:57.180458300] Timeout na base de dados
+[INFO] [2026-03-26T14:26:44.829100700] Utilizador autenticado
+[ERROR] [2026-03-26T14:26:44.829100700] Timeout na base de dados
