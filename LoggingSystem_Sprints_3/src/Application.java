@@ -1,7 +1,12 @@
 import bridge.*;
 import composite.*;
 import config.LogConfig;
+import decorator.AlertDecorator;
+import decorator.ErrorPatternDecorator;
+import decorator.MonitoringDecorator;
 import factory.*;
+import memento.LogSystemCaretaker;
+import memento.LogSystemOriginator;
 import model.*;
 import pool.*;
 
@@ -169,5 +174,111 @@ public class Application {
         Logger provaLogger = new InfoLogger(console);
         provaLogger.log("Este log usa o pool de formatters internamente");
         System.out.println("Formatters no pool após log: " + formatterPool.size());
+
+        // ── Sprint 6 · Memento ────────────────────────────────────────
+        System.out.println("\n=== Sprint 6 — Memento Pattern ===");
+
+        LogSystemOriginator originator = new LogSystemOriginator();
+        LogSystemCaretaker  caretaker  = new LogSystemCaretaker();
+
+        // Estado inicial: DEBUG, console (herdado dos sprints anteriores)
+        System.out.println("\n-- Estado inicial --");
+        System.out.println("Nível: " + originator.getMinLevel()
+                + " | Destino: " + originator.getDestination());
+
+        // Guarda estado 1 (DEBUG / console)
+        caretaker.push(originator);
+
+        // Altera para WARNING + ficheiro
+        System.out.println("\n-- Alteração 1: WARNING + ficheiro --");
+        originator.setMinLevel(LogLevel.WARNING);
+        originator.setDestination("file");
+        System.out.println("Nível: " + originator.getMinLevel()
+                + " | Destino: " + originator.getDestination());
+
+        // Guarda estado 2 (WARNING / file)
+        caretaker.push(originator);
+
+        // Altera para ERROR + base de dados
+        System.out.println("\n-- Alteração 2: ERROR + base de dados --");
+        originator.setMinLevel(LogLevel.ERROR);
+        originator.setDestination("database");
+        System.out.println("Nível: " + originator.getMinLevel()
+                + " | Destino: " + originator.getDestination());
+
+        System.out.println("\nHistórico: " + caretaker.historySize() + " estado(s) guardado(s)");
+
+        // Undo 1 — volta a WARNING + ficheiro
+        System.out.println("\n-- Undo 1: restaurar WARNING + ficheiro --");
+        caretaker.undo(originator);
+        System.out.println("Nível: " + originator.getMinLevel()
+                + " | Destino: " + originator.getDestination());
+
+        // Confirma que o LogConfig (Singleton) foi realmente atualizado
+        System.out.println("LogConfig atual: " + LogConfig.getInstance());
+
+        // Undo 2 — volta a DEBUG + console
+        System.out.println("\n-- Undo 2: restaurar DEBUG + console --");
+        caretaker.undo(originator);
+        System.out.println("Nível: " + originator.getMinLevel()
+                + " | Destino: " + originator.getDestination());
+
+        // Tentativa de undo sem histórico — sem efeito
+        System.out.println("\n-- Undo sem histórico (sem efeito) --");
+        caretaker.undo(originator);
+
+        // ── Sprint 7 · Decorator ──────────────────────────────────────
+        System.out.println("\n=== Sprint 7 — Decorator Pattern ===");
+
+        // Handler base: ConsoleHandler sem qualquer extensão
+        LogHandler baseHandler = new ConsoleHandler();
+
+        // ── Cenário 1: AlertDecorator ─────────────────────────────────
+        // Adiciona alertas automáticos para ERRORs sem alterar ConsoleHandler
+        System.out.println("\n-- Cenário 1: AlertDecorator (alerta automático em ERRORs) --");
+        LogHandler alertHandler = new AlertDecorator(baseHandler, "admin@empresa.pt");
+        alertHandler.handle(new InfoLog("Login bem-sucedido"));     // sem alerta
+        alertHandler.handle(new ErrorLog("Falha de autenticação")); // dispara alerta
+
+        // ── Cenário 2: MonitoringDecorator ────────────────────────────
+        // Conta o número de logs por nível de severidade
+        System.out.println("\n-- Cenário 2: MonitoringDecorator (métricas por nível) --");
+        MonitoringDecorator monHandler = new MonitoringDecorator(baseHandler);
+        monHandler.handle(new InfoLog("Pedido recebido"));
+        monHandler.handle(new WarningLog("Latência elevada"));
+        monHandler.handle(new ErrorLog("Timeout na base de dados"));
+        monHandler.handle(new InfoLog("Resposta enviada"));
+        monHandler.printReport();   // relatório final
+
+        // ── Cenário 3: ErrorPatternDecorator ──────────────────────────
+        // Deteta erros repetidos e emite aviso quando o limiar é atingido
+        System.out.println("\n-- Cenário 3: ErrorPatternDecorator (deteção de padrões) --");
+        LogHandler patternHandler = new ErrorPatternDecorator(
+                new FileHandler("logs.txt"), 2);    // alerta ao 2º erro igual
+        patternHandler.handle(new InfoLog("Aplicação estável"));
+        patternHandler.handle(new ErrorLog("Timeout na base de dados")); // 1ª ocorrência
+        patternHandler.handle(new ErrorLog("Timeout na base de dados")); // 2ª → alerta
+        patternHandler.handle(new ErrorLog("NullPointerException"));     // erro diferente
+
+        // ── Cenário 4: Decorators em cadeia ───────────────────────────
+        // MonitoringDecorator → AlertDecorator → ConsoleHandler
+        // Cada camada acrescenta comportamento sem alterar a anterior
+        System.out.println("\n-- Cenário 4: Decorators em cadeia --");
+        MonitoringDecorator chainHandler = new MonitoringDecorator(
+                new AlertDecorator(baseHandler, "ops@empresa.pt"));
+        chainHandler.handle(new ErrorLog("Serviço indisponível"));  // métrica + alerta
+        chainHandler.handle(new InfoLog("Recuperação concluída"));  // só métrica
+        System.out.println("Total de logs monitorizados: " + chainHandler.getTotalCount());
+
+        // ── Cenário 5: Bridge + Decorator juntos em runtime ───────────
+        // Demonstra que um handler pode ser substituído por uma versão
+        // decorada em tempo de execução (graças ao Bridge Pattern)
+        System.out.println("\n-- Cenário 5: Substituir handler por versão decorada em runtime --");
+        Logger runtimeLogger = new ErrorLogger(baseHandler);
+        runtimeLogger.log("Erro sem decorator");   // comportamento base
+
+        // Envolve o hand existente num AlertDecorator — Logger não precisa de ser alterado
+        runtimeLogger.setHandler(new AlertDecorator(baseHandler, "soc@empresa.pt"));
+        runtimeLogger.log("Erro com AlertDecorator ativo");  // agora dispara alerta
     }
 }
